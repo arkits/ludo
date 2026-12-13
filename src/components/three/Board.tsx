@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import type { PlayerColor } from '../../types/game';
 import { CELL, BOARD_HALF } from './worldCoords';
 import { makeGrainTexture, makeHaloTexture } from './textures';
-import { BOARD_TOP, TOKEN_COLORS, buildCells, HOME_BASES } from './boardModel';
+import { BOARD_TOP, TOKEN_COLORS, buildCells, HOME_BASES, CENTER_TRIANGLE_ROT } from './boardModel';
 
 const gridToWorld = (col: number, row: number): [number, number] => [col - 7, row - 7];
 
@@ -233,8 +233,8 @@ export default function Board3D({ activeCorner, reducedMotion }: Board3DProps) {
       ))}
 
       {/* Center: four colored triangles meeting at the middle */}
-      {(['red', 'green', 'yellow', 'blue'] as const).map((color, i) => {
-        const rot = [0, -Math.PI / 2, Math.PI, Math.PI / 2][i];
+      {(['red', 'green', 'yellow', 'blue'] as const).map((color) => {
+        const rot = CENTER_TRIANGLE_ROT[color];
         return (
           <group key={color} rotation={[0, rot, 0]}>
             <mesh

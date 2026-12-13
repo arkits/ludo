@@ -1,4 +1,11 @@
 import type { PlayerColor } from '../../types/game';
+import {
+  TRACK_GRID,
+  HOME_COLUMN_GRID,
+  HOME_BASE_GRID,
+  START_POSITIONS,
+  SAFE_POSITIONS,
+} from '../../utils/boardPositions';
 
 export const BOARD_TOP = 0.15; // y of the playing surface
 
@@ -18,59 +25,51 @@ export interface CellSpec {
   arrow?: 'up' | 'down' | 'left' | 'right';
 }
 
-// Mirrors the SVG layout in the legacy GameBoard: the cross of track cells,
-// four home columns, start cells with arrows, safe-star cells.
+const ARROW_DIRS: Record<string, CellSpec['arrow']> = {
+  '1,0': 'right',
+  '-1,0': 'left',
+  '0,1': 'down',
+  '0,-1': 'up',
+};
+
+// The paint is generated from the same tables the pawns move on
+// (utils/boardPositions.ts), so the start arrows, stars and home columns
+// always sit where the rules put them. Each start arrow points the way
+// pawns travel out of it.
 export function buildCells(): CellSpec[] {
-  const cells: CellSpec[] = [];
   const paper = '#f7f3e3';
-  const push = (
-    col: number,
-    row: number,
-    color: string,
-    kind: CellSpec['kind'],
-    arrow?: CellSpec['arrow']
-  ) => cells.push({ key: `${col}-${row}`, col, row, color, kind, arrow });
-
-  // Vertical arms (cols 6..8, rows 0..5 and 9..14)
-  for (let row = 0; row < 6; row++) {
-    push(6, row, row === 1 ? TOKEN_COLORS.red.main : paper, row === 1 ? 'start' : 'track', row === 1 ? 'right' : undefined);
-    if (row > 0) push(7, row, TOKEN_COLORS.red.main, 'homeCol');
-    push(8, row, paper, 'track');
-  }
-  for (let row = 9; row < 15; row++) {
-    push(6, row, paper, 'track');
-    if (row < 14) push(7, row, TOKEN_COLORS.yellow.main, 'homeCol');
-    push(8, row, row === 13 ? TOKEN_COLORS.yellow.main : paper, row === 13 ? 'start' : 'track', row === 13 ? 'left' : undefined);
-  }
-  // Horizontal arms (rows 6..8, cols 0..5 and 9..14)
-  for (let col = 0; col < 6; col++) {
-    push(col, 6, paper, 'track');
-    if (col > 0) push(col, 7, TOKEN_COLORS.blue.main, 'homeCol');
-    push(col, 8, col === 1 ? TOKEN_COLORS.blue.main : paper, col === 1 ? 'start' : 'track', col === 1 ? 'up' : undefined);
-  }
-  for (let col = 9; col < 15; col++) {
-    push(col, 6, col === 13 ? TOKEN_COLORS.green.main : paper, col === 13 ? 'start' : 'track', col === 13 ? 'down' : undefined);
-    if (col < 14) push(col, 7, TOKEN_COLORS.green.main, 'homeCol');
-    push(col, 8, paper, 'track');
-  }
-  // Arm-end corner cells the loops above skip (track positions 11, 24, 37, 50)
-  push(7, 0, paper, 'track');
-  push(14, 7, paper, 'track');
-  push(7, 14, paper, 'track');
-  push(0, 7, paper, 'track');
-
-  // Safe cells get stars (same squares as the SVG board)
-  const safes: Array<[number, number]> = [[2, 6], [8, 2], [12, 8], [6, 12]];
-  for (const [c, r] of safes) {
-    const cell = cells.find((x) => x.col === c && x.row === r);
-    if (cell) cell.kind = 'safe';
+  const colors = Object.keys(START_POSITIONS) as PlayerColor[];
+  const cells: CellSpec[] = TRACK_GRID.map(([col, row], pos) => {
+    const owner = colors.find((c) => START_POSITIONS[c] === pos);
+    const base = { key: `${col}-${row}`, col, row };
+    if (owner) {
+      const [nc, nr] = TRACK_GRID[(pos + 1) % TRACK_GRID.length];
+      return {
+        ...base,
+        color: TOKEN_COLORS[owner].main,
+        kind: 'start' as const,
+        arrow: ARROW_DIRS[`${nc - col},${nr - row}`],
+      };
+    }
+    return { ...base, color: paper, kind: SAFE_POSITIONS.includes(pos) ? 'safe' as const : 'track' as const };
+  });
+  for (const color of colors) {
+    for (const [col, row] of HOME_COLUMN_GRID[color]) {
+      cells.push({ key: `${col}-${row}`, col, row, color: TOKEN_COLORS[color].main, kind: 'homeCol' });
+    }
   }
   return cells;
 }
 
-export const HOME_BASES: Array<{ color: PlayerColor; col: number; row: number }> = [
-  { color: 'red', col: 0, row: 0 },
-  { color: 'green', col: 9, row: 0 },
-  { color: 'blue', col: 0, row: 9 },
-  { color: 'yellow', col: 9, row: 9 },
-];
+export const HOME_BASES: Array<{ color: PlayerColor; col: number; row: number }> = (
+  Object.entries(HOME_BASE_GRID) as Array<[PlayerColor, readonly [number, number]]>
+).map(([color, [col, row]]) => ({ color, col, row }));
+
+// Side of the centre each colour's home column runs into, as a Y rotation
+// for the centre triangle (0 = top edge).
+export const CENTER_TRIANGLE_ROT: Record<PlayerColor, number> = {
+  green: 0,
+  yellow: -Math.PI / 2,
+  blue: Math.PI,
+  red: Math.PI / 2,
+};

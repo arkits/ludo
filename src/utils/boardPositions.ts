@@ -12,8 +12,6 @@ const HOME_BASE_SIZE = CELL_SIZE * 6; // 240px
 // - Blue: bottom-left corner, starts at position 39
 // - Each color has 5 squares in their home column leading to center
 
-// Main track positions (52 squares, clockwise starting from red's starting square)
-// The track forms a loop around the board on the outer edge of the cross
 
 // Helper to convert grid coordinates to pixel coordinates (center of cell)
 function gridToPixel(col: number, row: number): { x: number; y: number } {
@@ -23,105 +21,52 @@ function gridToPixel(col: number, row: number): { x: number; y: number } {
   };
 }
 
-// Pre-computed track positions for a standard 52-square Ludo path
-// Following clockwise direction starting from red's entry point
-const TRACK_POSITIONS: Array<{ x: number; y: number }> = (() => {
-  const positions: Array<{ x: number; y: number }> = [];
-  
-  // Red's path segment (positions 0-12): from red start going up and around to green's area
-  // Position 0: Red start square (col 1, row 6)
-  positions.push(gridToPixel(1, 6)); // 0 - Red start
-  positions.push(gridToPixel(2, 6)); // 1
-  positions.push(gridToPixel(3, 6)); // 2
-  positions.push(gridToPixel(4, 6)); // 3
-  positions.push(gridToPixel(5, 6)); // 4
-  positions.push(gridToPixel(6, 5)); // 5
-  positions.push(gridToPixel(6, 4)); // 6
-  positions.push(gridToPixel(6, 3)); // 7
-  positions.push(gridToPixel(6, 2)); // 8
-  positions.push(gridToPixel(6, 1)); // 9
-  positions.push(gridToPixel(6, 0)); // 10
-  positions.push(gridToPixel(7, 0)); // 11
-  positions.push(gridToPixel(8, 0)); // 12
-  
-  // Green's path segment (positions 13-25): from green start going right and down
-  positions.push(gridToPixel(8, 1)); // 13 - Green start
-  positions.push(gridToPixel(8, 2)); // 14
-  positions.push(gridToPixel(8, 3)); // 15
-  positions.push(gridToPixel(8, 4)); // 16
-  positions.push(gridToPixel(8, 5)); // 17
-  positions.push(gridToPixel(9, 6)); // 18
-  positions.push(gridToPixel(10, 6)); // 19
-  positions.push(gridToPixel(11, 6)); // 20
-  positions.push(gridToPixel(12, 6)); // 21
-  positions.push(gridToPixel(13, 6)); // 22
-  positions.push(gridToPixel(14, 6)); // 23
-  positions.push(gridToPixel(14, 7)); // 24
-  positions.push(gridToPixel(14, 8)); // 25
-  
-  // Yellow's path segment (positions 26-38): from yellow start going down and left
-  positions.push(gridToPixel(13, 8)); // 26 - Yellow start
-  positions.push(gridToPixel(12, 8)); // 27
-  positions.push(gridToPixel(11, 8)); // 28
-  positions.push(gridToPixel(10, 8)); // 29
-  positions.push(gridToPixel(9, 8)); // 30
-  positions.push(gridToPixel(8, 9)); // 31
-  positions.push(gridToPixel(8, 10)); // 32
-  positions.push(gridToPixel(8, 11)); // 33
-  positions.push(gridToPixel(8, 12)); // 34
-  positions.push(gridToPixel(8, 13)); // 35
-  positions.push(gridToPixel(8, 14)); // 36
-  positions.push(gridToPixel(7, 14)); // 37
-  positions.push(gridToPixel(6, 14)); // 38
-  
-  // Blue's path segment (positions 39-51): from blue start going left and up
-  positions.push(gridToPixel(6, 13)); // 39 - Blue start
-  positions.push(gridToPixel(6, 12)); // 40
-  positions.push(gridToPixel(6, 11)); // 41
-  positions.push(gridToPixel(6, 10)); // 42
-  positions.push(gridToPixel(6, 9)); // 43
-  positions.push(gridToPixel(5, 8)); // 44
-  positions.push(gridToPixel(4, 8)); // 45
-  positions.push(gridToPixel(3, 8)); // 46
-  positions.push(gridToPixel(2, 8)); // 47
-  positions.push(gridToPixel(1, 8)); // 48
-  positions.push(gridToPixel(0, 8)); // 49
-  positions.push(gridToPixel(0, 7)); // 50
-  positions.push(gridToPixel(0, 6)); // 51 - Back to before red start
-  
-  return positions;
-})();
+// The 52 track squares as [col, row] grid cells, clockwise from red's start.
+// Row 0 is the top edge. Each colour starts on the arm that runs clockwise
+// out of its own base, and its home column is the middle lane of that same
+// arm, entered from the square just before its start.
+export const TRACK_GRID: ReadonlyArray<readonly [number, number]> = [
+  // 0-12: red start on the left arm, up the top arm, across the top
+  [1, 6], [2, 6], [3, 6], [4, 6], [5, 6],
+  [6, 5], [6, 4], [6, 3], [6, 2], [6, 1], [6, 0],
+  [7, 0], [8, 0],
+  // 13-25: green start on the top arm, down and along the right arm
+  [8, 1], [8, 2], [8, 3], [8, 4], [8, 5],
+  [9, 6], [10, 6], [11, 6], [12, 6], [13, 6], [14, 6],
+  [14, 7], [14, 8],
+  // 26-38: yellow start on the right arm, back and down the bottom arm
+  [13, 8], [12, 8], [11, 8], [10, 8], [9, 8],
+  [8, 9], [8, 10], [8, 11], [8, 12], [8, 13], [8, 14],
+  [7, 14], [6, 14],
+  // 39-51: blue start on the bottom arm, up and back along the left arm
+  [6, 13], [6, 12], [6, 11], [6, 10], [6, 9],
+  [5, 8], [4, 8], [3, 8], [2, 8], [1, 8], [0, 8],
+  [0, 7], [0, 6],
+];
 
-// Home column positions for each color (5 squares leading to center)
-const HOME_COLUMNS: Record<PlayerColor, Array<{ x: number; y: number }>> = {
-  red: [
-    gridToPixel(7, 1),
-    gridToPixel(7, 2),
-    gridToPixel(7, 3),
-    gridToPixel(7, 4),
-    gridToPixel(7, 5),
-  ],
-  green: [
-    gridToPixel(13, 7),
-    gridToPixel(12, 7),
-    gridToPixel(11, 7),
-    gridToPixel(10, 7),
-    gridToPixel(9, 7),
-  ],
-  yellow: [
-    gridToPixel(7, 13),
-    gridToPixel(7, 12),
-    gridToPixel(7, 11),
-    gridToPixel(7, 10),
-    gridToPixel(7, 9),
-  ],
-  blue: [
-    gridToPixel(1, 7),
-    gridToPixel(2, 7),
-    gridToPixel(3, 7),
-    gridToPixel(4, 7),
-    gridToPixel(5, 7),
-  ],
+const TRACK_POSITIONS = TRACK_GRID.map(([c, r]) => gridToPixel(c, r));
+
+// Home column cells for each color (positions 52-56), outermost first.
+export const HOME_COLUMN_GRID: Record<PlayerColor, ReadonlyArray<readonly [number, number]>> = {
+  red: [[1, 7], [2, 7], [3, 7], [4, 7], [5, 7]],
+  green: [[7, 1], [7, 2], [7, 3], [7, 4], [7, 5]],
+  yellow: [[13, 7], [12, 7], [11, 7], [10, 7], [9, 7]],
+  blue: [[7, 13], [7, 12], [7, 11], [7, 10], [7, 9]],
+};
+
+const HOME_COLUMNS = Object.fromEntries(
+  Object.entries(HOME_COLUMN_GRID).map(([color, cells]) => [
+    color,
+    cells.map(([c, r]) => gridToPixel(c, r)),
+  ])
+) as Record<PlayerColor, Array<{ x: number; y: number }>>;
+
+// Top-left grid cell of each 6x6 home base.
+export const HOME_BASE_GRID: Record<PlayerColor, readonly [number, number]> = {
+  red: [0, 0],
+  green: [9, 0],
+  blue: [0, 9],
+  yellow: [9, 9],
 };
 
 // Starting positions for each color on the main track.
@@ -199,10 +144,10 @@ export function getFinishedPosition(color: PlayerColor, tokenId: number): { x: n
   
   // Offset based on color to place in the correct triangle
   const colorOffsets: Record<PlayerColor, { x: number; y: number }> = {
-    red: { x: 0, y: -CELL_SIZE * 0.5 },
-    green: { x: CELL_SIZE * 0.5, y: 0 },
-    yellow: { x: 0, y: CELL_SIZE * 0.5 },
-    blue: { x: -CELL_SIZE * 0.5, y: 0 },
+    red: { x: -CELL_SIZE * 0.5, y: 0 },
+    green: { x: 0, y: -CELL_SIZE * 0.5 },
+    yellow: { x: CELL_SIZE * 0.5, y: 0 },
+    blue: { x: 0, y: CELL_SIZE * 0.5 },
   };
 
   const colorOffset = colorOffsets[color];
@@ -228,9 +173,10 @@ export function getTrackPosition(color: PlayerColor, steps: number): number {
   return (startPos + steps) % 52;
 }
 
-// Check if a position is a safe square
+// Safe squares: start positions and star squares.
+// Must agree with convex/gameLogic.ts SAFE_ZONES.
+export const SAFE_POSITIONS: readonly number[] = [0, 8, 13, 21, 26, 34, 39, 47];
+
 export function isSafePosition(position: number): boolean {
-  // Safe squares: start positions and star squares
-  const safePositions = [0, 8, 13, 21, 26, 34, 39, 47];
-  return safePositions.includes(position % 52);
+  return SAFE_POSITIONS.includes(position % 52);
 }
